@@ -1,4 +1,5 @@
 import 'package:application/pages/navigation_page.dart';
+import 'package:application/service_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -15,7 +16,7 @@ class _AuthentificationPageState extends State<AuthentificationPage>
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  final bool _isLoading = false;
+  bool _isLoading = false;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
 
@@ -38,6 +39,58 @@ class _AuthentificationPageState extends State<AuthentificationPage>
     _passwordController.dispose();
     _animationController.dispose();
     super.dispose();
+  }
+
+  Future<void> _login() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final response = await ApiService.login(
+        _emailController.text,
+        _passwordController.text,
+      );
+
+      if (response.containsKey('user')) {
+        await ApiService.getToken('auth_token', response['token']);
+        await ApiService.getToken('user', response['user']);
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Connexion réussie'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+        Navigator.pushReplacement(context,
+            MaterialPageRoute(builder: (context) => const NavigationPage()));
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content:
+                  Text('Erreur de connexion, email ou mot de passe incorrect'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Erreur: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ));
+      }
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -227,15 +280,15 @@ class _AuthentificationPageState extends State<AuthentificationPage>
                           width: double.infinity,
                           height: 56,
                           child: ElevatedButton(
-                            //onPressed: _isLoading ? null : _login,
-                            onPressed: () {
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const NavigationPage(),
-                                ),
-                              );
-                            },
+                            onPressed: _isLoading ? null : _login,
+                            // onPressed: () {
+                            //   Navigator.pushReplacement(
+                            //     context,
+                            //     MaterialPageRoute(
+                            //       builder: (context) => const NavigationPage(),
+                            //     ),
+                            //   );
+                            // },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.blue.shade600,
                               foregroundColor: Colors.white,
