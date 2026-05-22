@@ -55,8 +55,8 @@ class _AuthentificationPageState extends State<AuthentificationPage>
       );
 
       if (response.containsKey('user')) {
-        await ApiService.getToken('auth_token', response['token']);
-        await ApiService.getToken('user', response['user']);
+        await ApiService.setValue('auth_token', response['token']);
+        await ApiService.setValue('user', response['user']);
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(

@@ -4,36 +4,47 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   // Base URL de l'API
-  static const String baseUrl = 'http://127.0.0.1:8000/api';
+  // static const String baseUrl = 'http://127.0.0.1:8000/api';
+  static const String baseUrl = 'http://10.0.2.2:8000/api';
 
   // Clé pour stocker le token
   static const String tokenKey = 'auth_token';
   static const String userKey = 'user';
 
   // Récupérer le token stocké
-  static Future<void> getToken(String key, dynamic value) async {
+  static Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
-
-    if (value is String) {
-      await prefs.setString(key, value);
-    } else {
-      await prefs.setString(key, jsonDecode(value));
-    }
+    return prefs.getString(tokenKey);
   }
 
   // Sauvegarder le token
-  static Future<dynamic> saveToken(String key, dynamic value) async {
+  static Future<void> saveToken(String token) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(tokenKey, token);
+  }
+
+  // Récupérer une valeur stockée
+  static Future<dynamic> getValue(String key) async {
     final prefs = await SharedPreferences.getInstance();
     final data = prefs.getString(key);
 
     if (data == null) return null;
 
-    print('Les donnees de l\'utilisateur: $data');
-
     try {
       return jsonDecode(data);
     } catch (e) {
       return data;
+    }
+  }
+
+  // Sauvegarder une valeur
+  static Future<void> setValue(String key, dynamic value) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    if (value is String) {
+      await prefs.setString(key, value);
+    } else {
+      await prefs.setString(key, jsonEncode(value));
     }
   }
 
@@ -51,7 +62,7 @@ class ApiService {
 
   // Headers avec authentification
   static Future<Map<String, String>> _getHeaders({String? token}) async {
-    final authToken = token ?? await saveToken(tokenKey, token);
+    final authToken = token ?? await getToken();
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
@@ -65,7 +76,10 @@ class ApiService {
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/login'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
         body: jsonEncode({
           'email': email,
           'password': password,
@@ -77,7 +91,7 @@ class ApiService {
       if (response.statusCode == 200) {
         // Sauvegarder le token
         if (data['token'] != null) {
-          await saveToken(tokenKey, data['token']);
+          await saveToken(data['token']);
         }
         return {
           'success': true,
